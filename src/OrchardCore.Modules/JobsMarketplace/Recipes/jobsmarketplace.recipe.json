@@ -1,0 +1,140 @@
+{
+  "name": "JobsMarketplace",
+  "displayName": "Jobs Marketplace",
+  "description": "Headless CMS for the local jobs marketplace iOS app. Enables the JobsMarketplace module, OpenID password-flow auth, and media.",
+  "author": "Local Jobs Team",
+  "website": "https://localhost",
+  "version": "1.0.0",
+  "issetuprecipe": true,
+  "categories": [ "default" ],
+  "tags": [ "jobs", "headless", "api" ],
+
+  "steps": [
+    {
+      "name": "feature",
+      "enable": [
+        "OrchardCore.HomeRoute",
+        "OrchardCore.Admin",
+        "OrchardCore.Diagnostics",
+        "OrchardCore.Features",
+        "OrchardCore.Navigation",
+        "OrchardCore.Recipes",
+        "OrchardCore.Resources",
+        "OrchardCore.Roles",
+        "OrchardCore.Security",
+        "OrchardCore.Settings",
+        "OrchardCore.Themes",
+        "OrchardCore.Users",
+        "OrchardCore.Users.Registration",
+
+        "OrchardCore.Contents",
+        "OrchardCore.ContentTypes",
+        "OrchardCore.ContentFields",
+        "OrchardCore.Title",
+        "OrchardCore.Media",
+        "OrchardCore.Media.Cache",
+        "OrchardCore.Cors",
+
+        "OrchardCore.OpenId",
+        "OrchardCore.OpenId.Management",
+        "OrchardCore.OpenId.Server",
+        "OrchardCore.OpenId.Validation",
+
+        "JobsMarketplace",
+
+        "TheAdmin"
+      ]
+    },
+    {
+      "name": "themes",
+      "admin": "TheAdmin",
+      "site": ""
+    },
+    {
+      "name": "settings",
+      "HomeRoute": {
+        "Action": "Index",
+        "Controller": "Admin",
+        "Area": "OrchardCore.Admin"
+      }
+    },
+    {
+      "name": "Roles",
+      "Roles": [
+        {
+          "Name": "Authenticated",
+          "Description": "A system role representing all authenticated users.",
+          "Permissions": [
+            "ViewContent",
+            "JobsMarketplace.CreateJobPost",
+            "JobsMarketplace.RespondToJobPost"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "OpenIdServerSettings",
+      "AccessTokenFormat": "DataProtection",
+      "EnableTokenEndpoint": true,
+      "EnableUserInfoEndpoint": true,
+      "AllowPasswordFlow": true,
+      "AllowRefreshTokenFlow": true
+    },
+    {
+      "name": "OpenIdApplication",
+      "ClientId": "jobs-ios",
+      "DisplayName": "Jobs iOS App",
+      "Type": "public",
+      "ConsentType": "implicit",
+      "AllowPasswordFlow": true,
+      "AllowRefreshTokenFlow": true,
+      "RoleEntries": [],
+      "ScopeEntries": []
+    },
+    {
+      "name": "content",
+      "Data": [
+        {
+          "ContentType": "JobPost",
+          "ContentItemId": "[js: uuid()]",
+          "Owner": "[js: parameters('AdminUserId')]",
+          "Author": "[js: parameters('AdminUsername')]",
+          "DisplayText": "Help moving a sofa",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": { "Title": "Help moving a sofa" },
+          "JobPostPart": {
+            "Description": "Need two people for ~1 hour to carry a sofa up one flight of stairs.",
+            "Category": "moving",
+            "PriceAmount": 40.00,
+            "PriceCurrency": "USD",
+            "Latitude": 37.7749,
+            "Longitude": -122.4194,
+            "RadiusMeters": 8000,
+            "ImageKeys": []
+          }
+        },
+        {
+          "ContentType": "JobPost",
+          "ContentItemId": "[js: uuid()]",
+          "Owner": "[js: parameters('AdminUserId')]",
+          "Author": "[js: parameters('AdminUsername')]",
+          "DisplayText": "Garden cleanup",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": { "Title": "Garden cleanup" },
+          "JobPostPart": {
+            "Description": "Trim hedges and remove weeds. Tools provided.",
+            "Category": "gardening",
+            "PriceAmount": 75.00,
+            "PriceCurrency": "USD",
+            "Latitude": 37.7812,
+            "Longitude": -122.4100,
+            "RadiusMeters": 5000,
+            "ImageKeys": []
+          }
+        }
+      ]
+    }
+  ]
+}

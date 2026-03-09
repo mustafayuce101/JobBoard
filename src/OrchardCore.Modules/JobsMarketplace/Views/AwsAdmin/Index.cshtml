@@ -1,0 +1,113 @@
+@using JobsMarketplace.ViewModels
+@model AwsSettingsViewModel
+
+<zone Name="Title"><h1>@RenderTitleSegments(T["AWS Integration"])</h1></zone>
+
+@* ─────────────────────── S3 — runtime-configurable ─────────────────────── *@
+
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center">
+        <h5 class="mb-0">@T["Amazon S3 — Media storage"]</h5>
+        @if (Model.S3FeatureEnabled)
+        {
+            <span class="badge bg-success ms-2">@T["Active"]</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary ms-2">@T["Local disk"]</span>
+        }
+    </div>
+    <div class="card-body">
+        <p class="text-muted">
+            @T["Job photos uploaded from the iOS app go through IMediaFileStore. Enter S3 credentials below; on save, the tenant configuration is updated, the Amazon S3 feature is enabled, and the site reloads so all future uploads land in your bucket."]
+        </p>
+
+        <form asp-action="Index" method="post">
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <div class="row">
+                <div class="col-md-8 mb-3" asp-validation-class-for="BucketName">
+                    <label asp-for="BucketName" class="form-label">@T["Bucket name"]</label>
+                    <input asp-for="BucketName" class="form-control" placeholder="jobs-marketplace-media" autocomplete="off" />
+                    <span asp-validation-for="BucketName"></span>
+                </div>
+                <div class="col-md-4 mb-3" asp-validation-class-for="Region">
+                    <label asp-for="Region" class="form-label">@T["Region"]</label>
+                    <input asp-for="Region" class="form-control" placeholder="us-east-1" autocomplete="off" />
+                    <span asp-validation-for="Region"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="BasePath" class="form-label">@T["Base path (optional)"]</label>
+                <input asp-for="BasePath" class="form-control" placeholder="media/" autocomplete="off" />
+                <span class="hint">@T["Key prefix inside the bucket. Leave blank to write at the root."]</span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="AccessKey" class="form-label">@T["Access key ID"]</label>
+                    <input asp-for="AccessKey" class="form-control" autocomplete="off" />
+                    <span class="hint">@T["Leave blank to use the IAM role / credential chain of the host (e.g. EC2 instance profile)."]</span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="SecretKey" class="form-label">@T["Secret access key"]</label>
+                    <input asp-for="SecretKey" type="password" class="form-control" autocomplete="new-password"
+                           placeholder="@(Model.HasStoredSecretKey ? T["(unchanged — leave blank to keep)"] : null)" />
+                </div>
+            </div>
+
+            <div class="mb-3 form-check">
+                <input asp-for="CreateBucket" type="checkbox" class="form-check-input" />
+                <label asp-for="CreateBucket" class="form-check-label">@T["Create the bucket on startup if it doesn't exist"]</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                @(Model.S3FeatureEnabled ? T["Update S3 settings"] : T["Save & enable S3"])
+            </button>
+        </form>
+    </div>
+</div>
+
+@* ─────────────────────── RDS — setup-time, info only ────────────────────── *@
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">@T["Amazon RDS — Database"]</h5>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            @T["OrchardCore fixes the database provider at tenant setup. This site is currently running on:"]
+            <strong>@(Model.CurrentDatabaseProvider ?? "Sqlite")</strong>
+            @if (!string.IsNullOrEmpty(Model.CurrentConnectionString))
+            {
+                <br /><code class="small">@Model.CurrentConnectionString</code>
+            }
+        </div>
+
+        <p>@T["To move to RDS, pick a template, fill in your endpoint, and either set it in appsettings.json before the first run or wipe App_Data and re-setup."]</p>
+
+        <h6 class="mt-3">@T["RDS for PostgreSQL"]</h6>
+        <pre class="bg-light p-2 rounded small"><code>"DatabaseProvider": "Postgres",
+"ConnectionString": "Server=YOUR-DB.xxxxxxxx.REGION.rds.amazonaws.com;Port=5432;Database=jobsmarketplace;User Id=postgres;Password=YOUR_PASSWORD;SSL Mode=Require;Trust Server Certificate=true"</code></pre>
+
+        <h6 class="mt-3">@T["RDS for MySQL"]</h6>
+        <pre class="bg-light p-2 rounded small"><code>"DatabaseProvider": "MySql",
+"ConnectionString": "Server=YOUR-DB.xxxxxxxx.REGION.rds.amazonaws.com;Port=3306;Database=jobsmarketplace;Uid=admin;Pwd=YOUR_PASSWORD;SslMode=Required"</code></pre>
+
+        <h6 class="mt-3">@T["Where to put it"]</h6>
+        <p class="small text-muted mb-1">@T["Fresh install — src/OrchardCore.Cms.Web/appsettings.json under OrchardCore → AutoSetup → Tenants[0]:"]</p>
+        <pre class="bg-light p-2 rounded small"><code>{
+  "OrchardCore": {
+    "OrchardCore_AutoSetup": {
+      "Tenants": [{
+        "ShellName": "Default",
+        "DatabaseProvider": "Postgres",
+        "DatabaseConnectionString": "Server=...rds.amazonaws.com;..."
+      }]
+    }
+  }
+}</code></pre>
+        <p class="small text-muted mb-0">@T["Existing install — delete App_Data/Sites/Default and restart; AutoSetup will provision the tenant against RDS."]</p>
+    </div>
+</div>
