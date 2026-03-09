@@ -1,85 +1,203 @@
-# Orchard Core
+# Jobs Marketplace
 
-Orchard Core is an open-source, modular, multi-tenant application framework and CMS for ASP.NET Core.
+A full-stack, location-aware gig economy platform — post short-term jobs, find nearby work, chat with hirers, and rate each other after completion. Built on **OrchardCore CMS (.NET 10)** for the backend and **SwiftUI (iOS 17+)** for the mobile client.
 
-Orchard Core consists of two distinct projects:
+<p align="center">
+  <img src="screenshot.png" alt="Jobs Marketplace – Post a Job screen" width="320"/>
+</p>
 
-- __Orchard Core Framework__: An application framework for building modular, multi-tenant applications on ASP.NET Core.
-- __Orchard Core CMS__: A Web Content Management System (CMS) built on top of the Orchard Core Framework.
+---
 
-[![BSD-3-Clause License](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
-[![Documentation](https://readthedocs.org/projects/orchardcore/badge/)](https://docs.orchardcore.net/)
-[![Gurubase](https://img.shields.io/badge/Gurubase-Ask%20Orchard%20Core%20Guru-006BFF)](https://gurubase.io/g/orchard-core)
-[![Crowdin](https://badges.crowdin.net/orchard-core/localized.svg)](https://crowdin.com/project/orchard-core)
-[![Discord](https://img.shields.io/discord/551136772243980291?color=%237289DA&label=OrchardCore&logo=discord&logoColor=white&style=flat-square)](https://orchardcore.net/discord)
+## Features
 
-## Build Status
+- **Geo-located job feed** — jobs are filtered by the poster's declared service radius; Haversine distance is calculated server-side
+- **MapKit view** — browse jobs on a map with each job's coverage circle
+- **Photo uploads** — up to 5 images per job; pluggable storage (local disk or AWS S3)
+- **Responses & counter-offers** — workers respond with a message and optional counter-price
+- **Star ratings** — job owner rates responders; responders rate the owner; upsert per `(rater, ratee, job)`
+- **In-app chat** — HTTP-polled messaging thread between owner and responders
+- **OAuth bearer auth** — OpenID Connect password flow (OpenIddict); token stored in iOS Keychain
+- **Liquid Glass design system** — `.ultraThinMaterial` surfaces, gradient backgrounds, blurred floating orbs
+- **AWS S3 hot-swap** — admin UI to enter S3 credentials at runtime; no restart required
 
-Stable (`release/2.2`):
+---
 
-[![Build status](https://github.com/OrchardCMS/OrchardCore/actions/workflows/release_ci.yml/badge.svg)](https://github.com/OrchardCMS/OrchardCore/actions?query=workflow%3A%22Release+-+CI%22)
-[![NuGet](https://img.shields.io/nuget/v/OrchardCore.Application.Cms.Targets.svg)](https://www.nuget.org/packages/OrchardCore.Application.Cms.Targets)
+## Tech Stack
 
-Nightly (`main`):
+| Layer | Technology |
+|-------|-----------|
+| Backend framework | ASP.NET Core + OrchardCore (module) |
+| Database | YesSql (SQLite by default; PostgreSQL / MySQL supported) |
+| Auth | OpenIddict (OpenID Connect, password flow) |
+| Media storage | `IMediaFileStore` → local disk or AWS S3 |
+| Mobile language | Swift 5 |
+| Mobile UI | SwiftUI + `@Observable` |
+| Maps | MapKit (iOS 17 `Map` + `MapCircle`) |
+| Location | CoreLocation |
+| Token storage | Keychain (Security framework) |
+| HTTP client | `URLSession` (actor-isolated `APIClient`) |
 
-[![Build status](https://github.com/OrchardCMS/OrchardCore/actions/workflows/preview_ci.yml/badge.svg)](https://github.com/OrchardCMS/OrchardCore/actions?query=workflow%3A%22Preview+-+CI%22)
-[![Cloudsmith](https://api-prd.cloudsmith.io/badges/version/orchardcore/preview/nuget/OrchardCore.Application.Cms.Targets/latest/x/?render=true&badge_token=gAAAAABey9hKFD_C-ZIpLvayS3HDsIjIorQluDs53KjIdlxoDz6Ntt1TzvMNJp7a_UWvQbsfN5nS7_0IbxCyqHZsjhmZP6cBkKforo-NqwrH5-E6QCrJ3D8%3D)](https://cloudsmith.io/~orchardcore/repos/preview/packages/detail/nuget/OrchardCore.Application.Cms.Targets/latest/)
+---
 
-## Project Status: v2.2.1
+## Project Structure
 
-The software is production-ready and capable of serving large, mission-critical applications. We are not aware of any fundamental bugs or missing features we deem crucial. Orchard Core continues to evolve, with each version bringing new improvements, and keeping up with the cutting-edge of .NET.
+```
+model_b/
+├── src/
+│   ├── OrchardCore.Cms.Web/          # Host application (entry point)
+│   │   ├── appsettings.Development.json
+│   │   └── OrchardCore.Cms.Web.csproj
+│   └── OrchardCore.Modules/
+│       └── JobsMarketplace/          # CMS module (all backend logic)
+│           ├── Controllers/
+│           │   ├── JobsApiController.cs   # REST API (/api/jobs/*)
+│           │   ├── AwsAdminController.cs  # Admin S3/RDS UI
+│           │   └── ApiModels.cs           # Request / response DTOs
+│           ├── Models/
+│           │   ├── JobPostPart.cs
+│           │   ├── JobResponsePart.cs
+│           │   ├── UserRating.cs
+│           │   └── JobMessage.cs
+│           ├── Indexes/               # YesSql MapIndexes
+│           ├── Drivers/               # Content display drivers
+│           ├── Views/                 # Razor views (admin)
+│           ├── Recipes/
+│           │   └── jobsmarketplace.recipe.json  # Embedded setup recipe
+│           ├── Manifest.cs
+│           ├── Startup.cs
+│           ├── Migrations.cs
+│           └── Permissions.cs
+└── ios/
+    └── JobsMarketplace/
+        ├── project.yml                # xcodegen source of truth
+        ├── Package.swift
+        └── JobsMarketplace/
+            ├── JobsMarketplaceApp.swift   # @main, TabView, env injection
+            ├── Core/
+            │   ├── AppConfig.swift        # baseURL, client ID, defaults
+            │   ├── SessionStore.swift     # Auth state (@Observable)
+            │   ├── Keychain.swift         # Token storage
+            │   └── LocationService.swift  # CLLocationManager wrapper
+            ├── Networking/
+            │   ├── APIClient.swift        # Actor-isolated HTTP client
+            │   └── DTOs.swift             # Codable models
+            ├── Features/
+            │   ├── FeedView.swift         # Nearby jobs list
+            │   ├── MapView.swift          # Jobs on map with radius circles
+            │   ├── CreateJobView.swift    # Post a job (photos, map, radius)
+            │   ├── JobDetailView.swift    # Job detail + photo gallery
+            │   ├── RespondView.swift      # Send response / counter-offer
+            │   ├── MyJobsView.swift       # Manage your own jobs
+            │   ├── ChatView.swift         # Real-time-style polling chat
+            │   ├── LoginView.swift        # Sign in
+            │   └── ProfileView.swift      # User profile + sign out
+            └── Components/
+                ├── Glass.swift            # Liquid glass design system
+                ├── PhotoGallery.swift     # Horizontal photo strip
+                └── RatingView.swift       # Star picker + badge
+```
 
-Check out [the Reference of Built-in Modules](https://docs.orchardcore.net/en/latest/reference/) to see what kind of features Orchard Core provides built-in.
+---
 
-See the [issue milestones](https://github.com/OrchardCMS/OrchardCore/milestones) for information on what we have planned for the next releases and what are the priorities.
+## API Reference
 
-## Getting Started and Documentation
+All endpoints are served from the backend host (default `http://localhost:5050`).
 
-The documentation can be accessed under <https://docs.orchardcore.net/>. See the homepage for an overview, and [the getting started docs](https://docs.orchardcore.net/en/latest/getting-started/) on how to start building apps with Orchard Core. If you'd just like to test drive Orchard Core as a user, check out [Test drive Orchard Core](https://docs.orchardcore.net/en/latest/getting-started/test-drive-orchard-core/).
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| `POST` | `/connect/token` | — | Obtain bearer token (password flow) |
+| `GET` | `/api/jobs` | — | Nearby job feed (`?lat=&lng=&page=`) |
+| `GET` | `/api/jobs/{id}` | — | Single job detail |
+| `GET` | `/api/jobs/mine` | Bearer | Current user's jobs |
+| `POST` | `/api/jobs` | Bearer | Create a job |
+| `POST` | `/api/jobs/media` | Bearer | Upload images (multipart, field `files`) |
+| `POST` | `/api/jobs/{id}/responses` | Bearer | Respond to a job |
+| `GET` | `/api/jobs/{id}/responses` | Bearer (owner) | List responses |
+| `POST` | `/api/jobs/{id}/rate` | Bearer | Rate a user (1–5 stars) |
+| `GET` | `/api/jobs/{id}/messages` | Bearer | Poll chat (`?since={id}`) |
+| `POST` | `/api/jobs/{id}/messages` | Bearer | Send a chat message |
 
-## Help and Support
+Admin UI: `GET /Admin/JobsMarketplace/Aws/Index` — S3 / RDS configuration.
 
-Need assistance with Orchard Core? We've got you covered! Here are several ways to connect with our community for support:
+---
 
-- **Search for Answers:** Use the [Gurubase AI model](https://gurubase.io/g/orchard-core) to find answers to your questions quickly.
-- **Report Bugs or Suggest Features:** If you've encountered a bug or have an idea for a new feature, please open an issue in our [issue tracker](https://github.com/OrchardCMS/OrchardCore/issues).
-- **Ask Questions or Get Feedback:** For guidance on specific tasks or to receive feedback on your code, feel free to start a [discussion](https://github.com/OrchardCMS/OrchardCore/discussions) with the community.
-- **Join the Conversation:** Connect with other Orchard Core users in real-time on our [Discord server](https://orchardcore.net/discord) to chat and share ideas.
+## Installation & Setup
 
-We're here to help you succeed with Orchard Core!
+### Prerequisites
 
-## Get in Touch
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Xcode 16+](https://developer.apple.com/xcode/) (for iOS)
+- [xcodegen](https://github.com/yonaskolb/XcodeGen) — `brew install xcodegen`
 
-- [X (Twitter)](https://twitter.com/orchardcms)
-- [LinkedIn](https://orchardcore.net/linkedin)
-- [Facebook](https://www.facebook.com/OrchardCore)
-- [Discord](https://orchardcore.net/discord)
-- Please report security issues privately, via email, to [contact@orchardcore.net](mailto:contact@orchardcore.net).
+---
 
-### Local Communities
+### Backend
 
-中文资源
+```bash
+# 1. Clone the repo
+git clone <repo-url>
+cd model_b
 
-[![Orchard Core CN 中文讨论组](https://docs.orchardcore.net/en/latest/assets/images/orchard-core-cn-community-logo.png)](https://shang.qq.com/wpa/qunwpa?idkey=48721591a71ee7586316604a7a4ee99d26fd977c6120370a06585085a5936f62)
+# 2. Build and run
+cd src/OrchardCore.Cms.Web
+dotnet build
+dotnet run --framework net10.0 --no-launch-profile --urls "http://localhost:5050"
+```
 
-## Contributing
+On first launch, the **OrchardCore setup wizard** opens at `http://localhost:5050`. Select the **"Jobs Marketplace"** recipe and set your admin credentials.
 
-It's great that you're thinking about contributing to Orchard Core! You'd join [our wonderful community of contributors](https://docs.orchardcore.net/en/latest/community/contributors/).
+> **Default test credentials** (seeded by the recipe):
+> - Username: `admin` / Password: `JobsMarket1!`
 
-Check out the docs [on contributing to Orchard Core](https://docs.orchardcore.net/en/latest/contributing/).
+To reset the database and re-run setup:
 
-## Preview Package Feed
+```bash
+rm -rf src/OrchardCore.Cms.Web/App_Data
+```
 
-[![Hosted By: Cloudsmith](https://img.shields.io/badge/OSS%20hosting%20by-cloudsmith-blue?logo=cloudsmith&style=for-the-badge)](https://cloudsmith.com)
+> **Note:** After editing `jobsmarketplace.recipe.json`, always run `dotnet build` — the recipe is an embedded resource and `--no-build` will run the stale version.
 
-NuGet package repository hosting for the preview feed is graciously provided by [Cloudsmith](https://cloudsmith.com). Check out [the docs on using the preview package feed](https://docs.orchardcore.net/en/latest/getting-started/preview-package-source/).
+---
 
-Cloudsmith is the only fully hosted, cloud-native, universal package management solution, that enables your organization to create, store, and share packages in any format, to any place, with total confidence.
+### iOS App
 
-## Code of Conduct
+```bash
+# 1. Regenerate the Xcode project from project.yml
+cd ios/JobsMarketplace
+xcodegen generate
 
-See [our Code of Conduct](https://docs.orchardcore.net/en/latest/contributing/#code-of-conduct).
+# 2. Open in Xcode
+open JobsMarketplace.xcodeproj
+```
 
-## .NET Foundation
+3. In `JobsMarketplace/Core/AppConfig.swift`, set `baseURL` to your backend address:
+   - Simulator: `http://localhost:5050` (default)
+   - Physical device: `http://<your-mac-lan-ip>:5050`
 
-This project is supported by the [.NET Foundation](http://www.dotnetfoundation.org).
+4. Select the **iPhone 17 Pro** simulator (or any iOS 17+ device) and press **Run**.
+
+5. Set a fake GPS location so the seeded San Francisco jobs appear:  
+   **Features → Location → Custom Location… → 37.7749, -122.4194**
+
+---
+
+### AWS S3 Media Storage (optional)
+
+1. Go to `http://localhost:5050/Admin/JobsMarketplace/Aws/Index`
+2. Enter your S3 bucket name, region, and IAM credentials
+3. Save — the feature is hot-enabled and all subsequent uploads go to S3
+
+---
+
+## Development Notes
+
+- **Port 5050** avoids conflicts with AirPlay Receiver (5000) and sibling projects.
+- **Chat** uses 3-second HTTP polling; no WebSockets in this build.
+- **Ratings** are upserted — re-rating a user overwrites the previous score.
+- **iOS scope param**: the `jobs-ios` OAuth client has no declared scopes; omit `scope=` from the token request or the server returns `invalid_request`.
+
+---
+
+## License
+
+MIT
