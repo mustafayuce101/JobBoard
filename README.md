@@ -42,7 +42,7 @@ A full-stack, location-aware gig economy platform — post short-term jobs, find
 ## Project Structure
 
 ```
-model_b/
+
 ├── src/
 │   ├── OrchardCore.Cms.Web/          # Host application (entry point)
 │   │   ├── appsettings.Development.json
